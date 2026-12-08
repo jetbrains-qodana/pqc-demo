@@ -68,3 +68,31 @@ that inspection should flag:
   { "fileId": "src/main/java/org/pqc/demo/PQCDemo.java", "lines": [26] }
 ]
 ```
+
+## Known false positives and false negatives
+
+Two packages collect code that the PQC inspections currently get wrong. Every affected line carries an
+`FP:` or `FN:` comment that says what is reported and what should be.
+
+[`falseNegatives`](src/main/java/org/pqc/demo/falseNegatives) – cryptography that is not reported, or is
+rated too leniently:
+
+| File | What is missed |
+|------|----------------|
+| `AlgorithmNameVariants` | Names the JDK accepts in another spelling: different case (`md5`), aliases (`DH`, `SHA1`, `TripleDES`), OIDs, and standard names outside the name patterns (`RSA/ECB/OAEPWithSHA-256AndMGF1Padding`). |
+| `ComputedAlgorithmNames` | Names that are concatenated, formatted, taken from enums, returned by a call without a declared `String` type, hidden behind lambdas or method references, or only known at run time. |
+| `UncoveredApis` | APIs without an inspection: `KeyPairGenerator`, `KeyFactory`, `KeyGenerator`, `SecretKeyFactory`, `SecretKeySpec`, and TLS protocols chosen with `setEnabledProtocols` or `jdk.tls.client.protocols`. |
+| `UnderestimatedSecurityLevel` | `AES`, `ML-KEM` and `ML-DSA` without a parameter set are rated as level 5, whatever key is used with them. |
+
+[`falsePositives`](src/main/java/org/pqc/demo/falsePositives) – reports for cryptography that is not
+there:
+
+| File | What is reported by mistake |
+|------|-----------------------------|
+| `CollectionLookups` | A legacy name stored anywhere in a list or map, even as a key, marks every value read from it. |
+| `RejectedAlgorithmNames` | A legacy name that is only mentioned to reject or replace it, or that is assigned in a dead branch. |
+| `ShadowedClassNames` | A project class named `Cipher`, taken for `javax.crypto.Cipher` because of the `javax.crypto.*` import. |
+| `RestrictedTlsContext` | A `TLSv1.2` context whose engine is restricted to TLS 1.3 afterwards. |
+| `NonCryptographicDigest` | MD5 used as a plain checksum. |
+
+These cases are not part of [`expected-traces/pqc-ground-truth.json`](expected-traces/pqc-ground-truth.json) yet.
